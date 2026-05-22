@@ -1,31 +1,40 @@
-//CONF PIN
-const int red1 = 2;   const int green1 = 3;   const int blue1 = 4;
+// CONFIGURAZIONE PIN LED
+const int red1 = 20;   const int green1 = 3;   const int blue1 = 4; 
 const int red2 = 5;   const int green2 = 6;   const int blue2 = 7;
 const int red3 = 8;   const int green3 = 9;   const int blue3 = 10;
-const int red4 = 11;  const int green4 = 12;  const int blue4 = 13;
+const int red4 = 11;  const int green4 = 12;  const int blue4 = 13; 
 const int red5 = 44;  const int green5 = 45;  const int blue5 = 46;
 
-// Pin controllo del motore
-const int motorPin = 11; 
+//controllo motore 
+const int motorPin = 21; 
+
+const int enB = 2;    // Pin PWM per la velocità
+const int in3 = 22;   // Direzione 1
+const int in4 = 23;   // Direzione 2
 
 byte targetR = 0, targetG = 0, targetB = 0;
 byte currentBPM = 0;
 bool isPlaying = false;
 
-//gestione del tempo
+// Gestione del tempo
 unsigned long lastUpdate = 0;
 float rainbowPhase = 0.0;
 
 void setup() {
   Serial.begin(9600);
 
+  // Setup PIN LED
   pinMode(red1, OUTPUT); pinMode(green1, OUTPUT); pinMode(blue1, OUTPUT);
   pinMode(red2, OUTPUT); pinMode(green2, OUTPUT); pinMode(blue2, OUTPUT);
   pinMode(red3, OUTPUT); pinMode(green3, OUTPUT); pinMode(blue3, OUTPUT);
   pinMode(red4, OUTPUT); pinMode(green4, OUTPUT); pinMode(blue4, OUTPUT);
   pinMode(red5, OUTPUT); pinMode(green5, OUTPUT); pinMode(blue5, OUTPUT);
   
+  // Setup vecchi e nuovi motori
   pinMode(motorPin, OUTPUT);
+  pinMode(enB, OUTPUT);
+  pinMode(in3, OUTPUT);
+  pinMode(in4, OUTPUT);
 
   spegniTutto();
 }
@@ -46,9 +55,19 @@ void loop() {
   }
 
   if (isPlaying) {
+    // Calcolo della velocità in base ai BPM
     int motorSpeed = map(currentBPM, 40, 220, 50, 255); 
     motorSpeed = constrain(motorSpeed, 0, 255); 
+    
+    // Controllo vecchio motore
     analogWrite(motorPin, motorSpeed);
+
+    // Controllo NUOVO MOTORE (L298N Canale B)
+    // Impostiamo la direzione in avanti (IN3 HIGH e IN4 LOW)
+    digitalWrite(in3, HIGH);
+    digitalWrite(in4, LOW);
+    // Mandiamo il segnale PWM per regolare la velocità su ENB
+    analogWrite(enB, motorSpeed);
 
     unsigned long now = millis();
     if (now - lastUpdate > 20) { 
@@ -89,6 +108,11 @@ void aggiornaLED(int id, int rPin, int gPin, int bPin, float offset) {
 
 void spegniTutto() {
   analogWrite(motorPin, 0);
+  
+  // Spegnimento L298N
+  analogWrite(enB, 0);
+  digitalWrite(in3, LOW);
+  digitalWrite(in4, LOW);
   
   analogWrite(red1, 0); analogWrite(green1, 0); analogWrite(blue1, 0);
   analogWrite(red2, 0); analogWrite(green2, 0); analogWrite(blue2, 0);
